@@ -1,0 +1,61 @@
+import { PostData } from "@/utils/postData";
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  updateDoc,
+} from "firebase/firestore";
+import { db } from "@/firebaseConfig";
+
+export const createPost = async (post: PostData) => {
+  try {
+    const docRef = await addDoc(collection(db, "posts"), post);
+    const postWithId = { ...post, id: docRef.id };
+    await updateDoc(docRef, postWithId);
+    console.log("Document written with ID:", postWithId);
+  } catch (e) {
+    console.log("Error adding document", e);
+  }
+};
+
+export const getAllPosts = async () => {
+  const queryResult = await getDocs(collection(db, "posts"));
+  return queryResult.docs.map((doc) => {
+    console.log(doc.data());
+    return { ...doc.data(), id: doc.id } as PostData;
+  });
+};
+
+export const getPostById = async (id: string) => {
+  const specificPost = await getDoc(doc(db, "posts", id));
+  console.log("post by spesific id", specificPost.data());
+  return {
+    ...specificPost.data(),
+    id: specificPost.id,
+  } as PostData;
+};
+
+export const deletePost = async (id: string) => {
+  try {
+    await deleteDoc(doc(db, "posts", id));
+    console.log("Document successfully deleted!");
+  } catch (e) {
+    console.error("Error removing document: ", e);
+  }
+};
+
+export const updatePosts = async (posts: PostData[]) => {
+  const updatedPosts = posts.map(async (post:PostData) => {
+    try {
+      const postRef = doc(db, "posts", post.id); // Reference each post by ID
+      await updateDoc(postRef, post);
+      console.log(`Post ${post.id} updated successfully!`);
+      }
+    catch (error) {
+      console.error("error in update process: ", error);
+    }
+})
+}
