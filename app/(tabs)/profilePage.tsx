@@ -1,6 +1,7 @@
 import { View, Text, TextInput, StyleSheet, Button, Touchable, TouchableOpacity,} from "react-native";
-import React, {useState} from "react";
-import { Background } from "@react-navigation/elements";
+import React, {useEffect, useState} from "react";
+import { Picker } from '@react-native-picker/picker';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function ProfilePage() {
   //Veridene for inputene 
@@ -9,14 +10,45 @@ export default function ProfilePage() {
   const [bio, setBio] = useState("");
   const [image, setImage] = useState("");
 
-  //lagring av profilinfo
-  const handleSave = () => {
-    console.log("Saving profileproperties: name, gender, bio & image", {name, gender, bio, image})
+  //Håndtering av profilbruker + lagrer profil
+  const handleSave = async () => {
+    const profile = {
+      name, gender, bio, image,
+    };
+    console.log("Saving profile: name, gender, bio & image", {name, gender, bio, image});
 
-    //lagre localstorage her senere 
+    try {
+      await AsyncStorage.setItem("Profile", JSON.stringify(profile));
+
+      //Går i 0 etter å ha lagret
+      setName("");
+      setGender("");
+      setBio("");
+      setImage("");
+    } catch (error) {
+      console.error("Problems with saving profile", error);
+    }
   };
 
-
+    //For at data skal hentes for lasting av lagret profil
+    useEffect(() => {
+      const loadProfile = async () => {
+        try {
+          const storedProfile = await AsyncStorage.getItem("Profile");
+          if (storedProfile) {
+            const parsed = JSON.parse(storedProfile);
+            setName(parsed.name || "");
+            setGender(parsed.gender || "");
+            setBio(parsed.bio || "");
+            setImage(parsed.image || "");
+            console.log("Downloaded from AyncStorage:", parsed);
+          }
+        } catch(error) {
+          console.error("Problems when loading profile", error);
+        }
+      };
+      loadProfile();
+    }, []);
 
   return (
     <View style={styles.container}>
@@ -25,15 +57,9 @@ export default function ProfilePage() {
       <View style={styles.card}>
         <TextInput
           style={styles.input}
-          placeholder="Navn"
+          placeholder="Name"
           value={name}
           onChangeText={setName}
-        />
-        <TextInput
-          style={styles.input}
-          placeholder="Gender"
-          value={gender}
-          onChangeText={setGender}
         />
         <TextInput
           style={styles.input}
@@ -47,6 +73,19 @@ export default function ProfilePage() {
           value={image}
           onChangeText={setImage}
         />
+
+         <View style={styles.picker}>
+        <Picker
+          selectedValue={gender}
+          onValueChange={(itemValue) => setGender(itemValue)}
+        >
+          <Picker.Item label="Gender" value="" />
+          <Picker.Item label="Male" value= "male"/>
+          <Picker.Item label="Female" value="female"/>
+          <Picker.Item label="Other" value="other"/>
+        </Picker>
+      </View>
+
         <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
           <Text style={styles.saveButtonText}>Save Profile</Text>
         </TouchableOpacity>
@@ -95,14 +134,20 @@ const styles = StyleSheet.create({
     marginTop: 10,
     borderRadius: 4,
     padding: 14,
-    flex: 1,
     width: "50%",
     alignSelf: "center"
-
   },
   saveButtonText: {
+    fontWeight: "bold",
     alignSelf: "center",
+    color: "#ffffffff",
     
-  }
+  },
+  picker: {
+    width: '100%',
+    marginBottom: 10,
+    //borderColor: "#4684ee6e",
+    //borderWidth: 2,
+  },
 
 });
